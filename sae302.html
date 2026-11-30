@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAÉ3.02 — Carrefour connecté</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">~/portfolio-RT</span>
+  <ul class="nav-links">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="competences.html">Compétences</a></li>
+    <li><a href="sae11.html">SAÉ1.1</a></li>
+    <li><a href="sae103.html">SAÉ1.03</a></li>
+    <li><a href="sae15.html">SAÉ1.5</a></li>
+    <li><a href="sae102.html">SAÉ1.02</a></li>
+    <li><a href="sae21.html">SAÉ2.1</a></li>
+    <li><a href="sae202.html">SAÉ2.02</a></li>
+    <li><a href="atc.html">SAÉ2.03</a></li>
+    <li><a href="sae302.html" class="active">SAÉ3.02</a></li>
+  </ul>
+</nav>
+
+<main>
+  <div class="container">
+    <section>
+      <div class="section-label">SAÉ3.02 — Semestre 3</div>
+      <h1>Carrefour connecté<br><span style="color:var(--accent)">Python · PyQt6 · Sockets TCP</span></h1>
+
+      <dl class="tech-sheet" style="margin-top:2rem">
+        <div>
+          <dt>Identifiant</dt>
+          <dd>SAÉ3.02</dd>
+        </div>
+        <div>
+          <dt>Semestre</dt>
+          <dd>S3</dd>
+        </div>
+        <div>
+          <dt>Compétence</dt>
+          <dd>
+            <span class="tag tag-rt2">CE2</span>
+            <span class="tag tag-rt3" style="margin-left:.3rem">CE3</span>
+          </dd>
+        </div>
+        <div>
+          <dt>Langage</dt>
+          <dd>Python 3 (POO)</dd>
+        </div>
+        <div>
+          <dt>Interface</dt>
+          <dd>PyQt6 (QThread, signaux)</dd>
+        </div>
+        <div>
+          <dt>Réseau</dt>
+          <dd>Sockets TCP — JSON, 1 message par ligne</dd>
+        </div>
+        <div>
+          <dt>Statistiques</dt>
+          <dd>MariaDB (PyMySQL)</dd>
+        </div>
+        <div>
+          <dt>Équipe</dt>
+          <dd>Binôme</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="section-label">Contexte</div>
+      <div class="prose">
+        <p>
+          La SAÉ3.02 demande de simuler un carrefour connecté : chaque véhicule est un <strong>client TCP</strong>
+          qui envoie sa position au carrefour, le <strong>serveur</strong>, lequel lui répond par sa consigne
+          (état du feu, autorisation d’entrer, obstacle devant lui). Le véhicule règle ensuite lui-même sa vitesse.
+        </p>
+        <p>
+          Trois simulations sont disponibles dans une même fenêtre : un carrefour à stop, un carrefour à feux
+          (vert 5 s, orange 1,5 s, tout rouge 1,5 s) et un giratoire à feux. Dans chaque cas, un véhicule
+          d’urgence unique apparaît 10 s après le lancement et obtient la priorité. Les statistiques peuvent
+          être enregistrées dans MariaDB.
+        </p>
+      </div>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="section-label">Mes tâches personnelles</div>
+      <div class="prose">
+        <p>
+          J’ai réalisé avec mon binôme le serveur du carrefour (écoute TCP multi-clients avec <code style="color:var(--accent);font-family:monospace">select</code>),
+          le client véhicule (un thread par véhicule), la fenêtre PyQt6 et l’enregistrement des statistiques dans MariaDB.
+          J’ai aussi écrit les tests automatiques, la documentation du code et le bilan du projet.
+        </p>
+        <p>
+          <span style="color:var(--accent);font-family:monospace">[À compléter : répartition exacte des tâches avec mon binôme]</span>
+        </p>
+      </div>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="section-label">Architecture</div>
+
+      <div class="code-block">
+        <span class="comment"># 1. Véhicules (une machine ou un processus)</span><br>
+        <span class="key">ClientVehicule.py</span> <span class="comment">— 1 thread par véhicule</span><br>
+        &nbsp;&nbsp;↕ <span class="val">TCP</span> <span class="comment">— 1 message JSON par ligne</span><br><br>
+        <span class="comment"># 2. Carrefour (serveur)</span><br>
+        <span class="key">ServeurIntersection</span> <span class="comment">(select)</span> → Contrôleur <span class="comment">(stop | feux | giratoire)</span><br>
+        &nbsp;&nbsp;↓ <span class="comment">fonction de rappel</span><br>
+        <span class="key">SimulationThread</span> <span class="comment">(QThread)</span> → <span class="val">pyqtSignal</span> → Fenêtre PyQt6<br>
+        <span class="key">Journal</span> → file d’attente → thread d’écriture → <span class="val">MariaDB</span>
+      </div>
+
+      <div class="prose" style="margin-top:1.5rem">
+        <p>
+          Règle respectée : aucun widget n’est modifié depuis un autre thread. Le serveur ne connaît pas Qt ;
+          il appelle une fonction de rappel, et c’est <code style="color:var(--accent);font-family:monospace">SimulationThread</code>
+          qui émet le signal <code style="color:var(--accent);font-family:monospace">maj</code> vers l’interface.
+        </p>
+      </div>
+
+      <div class="code-block">
+        <span class="comment"># Un message = un objet JSON terminé par « \n »</span><br>
+        <span class="key">véhicule → carrefour</span> : {"id", "x", "y", "vitesse", "vitesse_max", "type", "entree", "sortie"}<br>
+        <span class="key">carrefour → véhicule</span> : consigne (feu, autorisation d’entrer, obstacle, forme du carrefour)
+      </div>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="section-label">Fonctionnalités réalisées</div>
+      <div class="prose">
+        <ul>
+          <li><strong>Trajectoires</strong> : chaque véhicule suit un chemin entrée → sortie (tout droit, gauche, droite ; 1re à 3e sortie au giratoire).</li>
+          <li><strong>Conduite</strong> : modèle IDM, distance de sécurité fournie par le serveur, garde-fou contre le retard réseau.</li>
+          <li><strong>Autorisations de passage</strong> : jamais deux véhicules aux trajectoires croisées en même temps (taux d’accident à 0 %).</li>
+          <li><strong>Véhicule prioritaire</strong> : un seul par simulation, il prend le vert pour son bras ou passe sans marquer le stop.</li>
+          <li><strong>Statistiques MariaDB</strong> : simulations, véhicules, événements, mesure par seconde, vues SQL ; la simulation continue si la base est absente.</li>
+          <li><strong>Déploiement sur deux machines</strong> : option <code style="color:var(--accent);font-family:monospace">--hote 0.0.0.0</code> côté carrefour, véhicules lancés depuis une autre machine ou VM.</li>
+          <li><strong>Qualité</strong> : 170 tests pytest, code documenté (docstrings), aucune collision sur 9 simulations de 600 s.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="section-label">Preuves de compétences</div>
+
+      <div class="proof-block">
+        <h4>AC23.03 — Développer des applications communicantes en réseau</h4>
+        <div class="ce">
+          Composante essentielle : concevoir un protocole applicatif et gérer plusieurs clients en parallèle
+        </div>
+        <p>
+          J’ai conçu un protocole JSON « une ligne par message » au-dessus de TCP, géré le découpage des
+          messages (un message peut arriver en plusieurs morceaux) et servi plusieurs véhicules avec
+          <code style="color:var(--accent);font-family:monospace">select</code>, y compris depuis une autre machine.
+        </p>
+      </div>
+
+      <div class="proof-block">
+        <h4>AC23.02 — Appliquer des principes algorithmiques à des problèmes complexes</h4>
+        <div class="ce">
+          Composante essentielle : modéliser un problème et en tester la solution
+        </div>
+        <p>
+          J’ai modélisé trajectoires, distances de sécurité (IDM) et conflits de passage, puis vérifié
+          le résultat par 170 tests automatiques et des simulations longues sans collision.
+        </p>
+      </div>
+
+      <div class="proof-block">
+        <h4>AC23.01 — Développer des applications informatiques simples</h4>
+        <div class="ce">
+          Composante essentielle : structurer une application avec interface graphique et base de données
+        </div>
+        <p>
+          J’ai structuré le projet en classes (véhicule, contrôleurs, serveur, journal), réalisé l’interface
+          PyQt6 sans bloquer l’affichage grâce à <code style="color:var(--accent);font-family:monospace">QThread</code>
+          et aux signaux, et enregistré les statistiques dans MariaDB sans jamais rendre la base obligatoire.
+        </p>
+      </div>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="section-label">Analyse réflexive</div>
+      <div class="prose">
+        <p>
+          Le plus formateur a été la gestion des threads : un widget Qt ne se modifie que depuis le thread
+          principal, et un accès partagé sans verrou donne des erreurs rares et difficiles à reproduire.
+          Séparer le serveur de l’interface par une fonction de rappel a réglé le problème.
+        </p>
+        <p>
+          Côté réseau, j’ai appris qu’un socket TCP est un flux d’octets et non une suite de messages :
+          il faut un délimiteur. <strong>J’ai aussi constaté que la simulation est une bonne façon de rendre
+          visible un protocole réseau.</strong>
+        </p>
+        <p>
+          Limites assumées : les graphiques matplotlib et le rejeu de scénario (priorités « Could » du cahier
+          des charges) n’ont pas été réalisés, et les échanges ne sont ni chiffrés ni authentifiés.
+          J’ai utilisé des IA génératives comme aide ; leur usage est détaillé dans l’annexe IA-graphie du rendu.
+        </p>
+      </div>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="en-summary">
+        <div class="en-label">English Summary</div>
+        <p>
+          With a teammate, I built a connected-intersection simulation in Python: vehicles are TCP clients
+          sending JSON messages to an intersection server, which answers with traffic-light state and
+          right-of-way. The PyQt6 interface runs the server in a QThread and receives updates through signals,
+          and statistics are stored in MariaDB. Three layouts (stop, traffic lights, roundabout), an emergency
+          vehicle with priority and 170 automated tests are included.
+        </p>
+      </div>
+    </section>
+
+    <div class="page-nav">
+      <a href="atc.html">← SAÉ2.03 Gestion Trafic Aérien</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span class="prompt">portfolio-BUT-RT</span> &nbsp;·&nbsp; Beaucamp Paul &nbsp;·&nbsp; IUT R&T
+</footer>
+
+</body>
+</html>
