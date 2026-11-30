@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAÉ3.02 — Carrefour connecté</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav>
+  <span class="nav-logo">~/portfolio-RT</span>
+  <ul class="nav-links">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="competences.html">Compétences</a></li>
+    <li><a href="sae11.html">SAÉ1.1</a></li>
+    <li><a href="sae103.html">SAÉ1.03</a></li>
+    <li><a href="sae15.html">SAÉ1.5</a></li>
+    <li><a href="sae102.html">SAÉ1.02</a></li>
+    <li><a href="sae21.html">SAÉ2.1</a></li>
+    <li><a href="sae202.html">SAÉ2.02</a></li>
+    <li><a href="atc.html">SAÉ2.03</a></li>
+    <li><a href="sae302.html" class="active">SAÉ3.02</a></li>
+  </ul>
+</nav>
+
+<main>
+  <div class="container">
+    <section>
+      <div class="section-label">SAÉ3.02 — Semestre 3</div>
+      <h1>Carrefour connecté<br><span style="color:var(--accent)">Python · PyQt6 · Sockets TCP</span></h1>
+
+      <dl class="tech-sheet" style="margin-top:2rem">
+        <div><dt>Identifiant</dt><dd>SAÉ3.02</dd></div>
+        <div><dt>Semestre</dt><dd>S3</dd></div>
+        <div><dt>Compétence</dt><dd><span class="tag tag-rt3">CE3</span></dd></div>
+        <div><dt>Langage</dt><dd>Python 3 (POO)</dd></div>
+        <div><dt>Interface</dt><dd>PyQt6 (QThread, signaux)</dd></div>
+        <div><dt>Réseau</dt><dd>Sockets TCP — JSON, 1 message par ligne</dd></div>
+        <div><dt>Données</dt><dd>MariaDB (PyMySQL)</dd></div>
+        <div><dt>Équipe</dt><dd>Binôme</dd></div>
+      </dl>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="section-label">Compétence — Créer des outils et applications informatiques pour les R&amp;T</div>
+
+      <h3 style="margin-top:1.5rem">1. Contexte de la compétence &amp; situation professionnelle</h3>
+      <div class="prose">
+        <p>
+          Cadre : un projet de groupe (deux étudiants) mené sur un cahier des charges fourni, dans une situation
+          proche d’un bureau d’études : un « client » souhaite améliorer la coordination entre infrastructures
+          routières et véhicules prioritaires. Il faut livrer un simulateur de carrefour connecté, ses tests,
+          sa documentation et un bilan comparé au planning prévu (jalons du 24 septembre au 15 novembre).
+        </p>
+        <p>
+          Le principe : chaque véhicule est un <strong>client TCP</strong> qui envoie son état (position, vitesse, type)
+          en JSON ; le <strong>serveur</strong> héberge le contrôleur du carrefour (stop, feux ou giratoire à feux),
+          applique la priorité d’un véhicule d’urgence et répond par une consigne. Une fenêtre PyQt6 affiche la
+          simulation et une base MariaDB journalise chaque session.
+        </p>
+      </div>
+
+      <div class="code-block">
+        <span class="comment"># Extrait du cahier des charges (architecture client/serveur en couches)</span><br>
+        « Chaque véhicule simulé agit comme un client socket, envoyant son état (position, vitesse, type) en JSON »<br>
+        « Un serveur socket (select() pour le multiplexage) héberge le contrôleur d'intersection »<br>
+        « Un thread dédié (QThread) fait le pont entre le réseau/la simulation et l'interface graphique,
+        exclusivement via pyqtSignal »<br>
+        « Aucune librairie hors de la liste ci-dessus n'est autorisée »
+      </div>
+
+      <div class="code-block">
+        <span class="comment"># Architecture réalisée</span><br>
+        <span class="key">ClientVehicule.py</span> <span class="comment">— 1 thread par véhicule</span><br>
+        &nbsp;&nbsp;↕ <span class="val">TCP</span> <span class="comment">— 1 message JSON par ligne</span><br>
+        <span class="key">ServeurIntersection</span> <span class="comment">(select)</span> → Contrôleur <span class="comment">(stop | feux | giratoire)</span><br>
+        &nbsp;&nbsp;↓ <span class="comment">fonction de rappel</span><br>
+        <span class="key">SimulationThread</span> <span class="comment">(QThread)</span> → <span class="val">pyqtSignal</span> → Fenêtre PyQt6<br>
+        <span class="key">Journal</span> → file d’attente → thread d’écriture → <span class="val">MariaDB</span>
+      </div>
+
+      <h3 style="margin-top:2rem">2. Apprentissages critiques (AC) ciblés</h3>
+      <p class="prose" style="color:var(--muted)">Intitulés cités du référentiel national R&amp;T, compétence « Créer des outils et applications informatiques pour les R&amp;T », niveau année 2.</p>
+
+      <div class="proof-block">
+        <h4>AC23.03 — « Utiliser un protocole réseau pour programmer une application client/serveur »</h4>
+        <p>
+          La tâche s’inscrit exactement dans cet AC : j’ai défini un protocole applicatif (un objet JSON par ligne
+          sur TCP), programmé le client (véhicules) et le serveur (carrefour) avec <code style="color:var(--accent);font-family:monospace">socket</code> et
+          <code style="color:var(--accent);font-family:monospace">select</code>, et traité les cas réels d’un flux TCP : messages coupés ou collés, client qui
+          se déconnecte brutalement, ligne illisible.
+        </p>
+      </div>
+
+      <div class="proof-block">
+        <h4>AC23.02 — « Développer une application à partir d'un cahier des charges donné, pour le Web ou les périphériques mobiles »</h4>
+        <p>
+          Je cite cet AC avec une réserve : l’application n’est ni Web ni mobile, c’est une application de bureau
+          (PyQt6). Elle répond néanmoins à la démarche attendue : partir d’un cahier des charges imposé (périmètre
+          MoSCoW, librairies autorisées, jalons) et rendre compte de l’écart entre prévu et réalisé dans le bilan.
+        </p>
+      </div>
+
+      <div class="proof-block">
+        <h4>AC23.05 — « Accéder à un ensemble de données depuis une application et/ou un site web »</h4>
+        <p>
+          L’application écrit et lit ses statistiques dans MariaDB (PyMySQL) : simulations, véhicules, événements,
+          mesure par seconde, vues SQL. Le module <code style="color:var(--accent);font-family:monospace">base_stats.py</code> est le seul à contenir du SQL
+          (requêtes paramétrées), et la simulation continue de fonctionner si la base est absente.
+        </p>
+      </div>
+
+      <h3 style="margin-top:2rem">3. Description réflexive de l’activité</h3>
+      <div class="prose">
+        <p><strong>Ce que j’ai fait.</strong> Avec mon binôme, j’ai réalisé le serveur du carrefour, le client véhicule,
+          la fenêtre PyQt6, les trois contrôleurs (stop, feux, giratoire), la journalisation MariaDB, les tests et le bilan.
+        </p>
+        <p><strong>Démarche.</strong> Je suis parti du cahier des charges et de ses priorités (Must / Should / Could) :
+          d’abord le serveur et le protocole, puis le client, puis l’interface, puis les feux, la priorité et enfin
+          MariaDB. Les tests ont accompagné chaque étape : 170 tests pytest au final, et des simulations de 600 s
+          sans aucun conflit de passage.
+        </p>
+        <p><strong>Difficultés et solutions.</strong></p>
+        <ul>
+          <li><em>Messages JSON illisibles</em> : en diffusant l’état à tous les clients, ils recevaient des messages mélangés
+            et le décodage échouait. Solution : répondre uniquement à l’émetteur, avec un message JSON par ligne et un
+            lecteur qui reconstitue les messages (extrait ci-dessous).</li>
+          <li><em>Déconnexions brutales</em> : une <code style="color:var(--accent);font-family:monospace">ConnectionResetError</code> faisait tomber le serveur. Solution :
+            capturer <code style="color:var(--accent);font-family:monospace">OSError</code> et retirer proprement le client.</li>
+          <li><em>Threads et interface</em> : un widget ne doit être modifié que par le thread principal. Solution : le serveur
+            ne connaît pas Qt, il appelle une fonction de rappel et <code style="color:var(--accent);font-family:monospace">SimulationThread</code> émet un signal.</li>
+          <li><em>Contrainte des librairies</em> : j’avais utilisé python-dotenv, non autorisé par le cahier des charges ;
+            je l’ai remplacé par une lecture du fichier <code style="color:var(--accent);font-family:monospace">.env</code> en Python pur. PyMySQL reste, comme
+            écart justifié et signalé dans le bilan (aucun connecteur MariaDB n’existe dans la bibliothèque standard).</li>
+        </ul>
+        <p><strong>Ce que j’ai appris.</strong> Un socket TCP est un flux d’octets, pas une suite de messages : il faut un
+          délimiteur. J’ai aussi compris pourquoi on sépare logique métier et interface, et comment un protocole se
+          teste mieux avec un simulateur que sur le papier.
+        </p>
+        <p><strong>Limites (honnêteté).</strong> Les graphiques matplotlib et le rejeu de scénario (priorité « Could »)
+          ne sont pas réalisés ; le trafic n’est ni chiffré ni authentifié ; au giratoire, la prudence du serveur
+          réduit le débit. J’ai utilisé des IA génératives comme aide (conseils, relecture, normalisation des docstrings,
+          génération de documents) ; leur usage est détaillé dans l’annexe IA-graphie du rendu.
+        </p>
+      </div>
+
+      <h3 style="margin-top:2rem">4. Traces et preuves vérifiables</h3>
+
+      <div class="proof-block">
+        <h4>Preuve 1 — Dépôt Git</h4>
+        <p>
+          Dépôt du projet : <a href="https://github.com/paulbcp/SAE-3.02" style="color:var(--accent)">https://github.com/paulbcp/SAE-3.02</a><br>
+          Commits dont je suis l’auteur (nom « paulb ») :
+        </p>
+        <ul>
+          <li><a href="https://github.com/paulbcp/SAE-3.02/commit/92d5112" style="color:var(--accent)">92d5112</a> — fenêtre PyQt6 <code style="color:var(--accent);font-family:monospace">Code/Fenetre_principale.py</code> (+100 lignes), 20 oct. 2026</li>
+          <li><a href="https://github.com/paulbcp/SAE-3.02/commit/2e23846" style="color:var(--accent)">2e23846</a> — création de <code style="color:var(--accent);font-family:monospace">Code/base_stats.py</code> (accès MariaDB), 5 nov. 2026</li>
+          <li><a href="https://github.com/paulbcp/SAE-3.02/commit/a764d38" style="color:var(--accent)">a764d38</a> — <code style="color:var(--accent);font-family:monospace">Code/Simulationthread.py</code> (pont réseau → interface), 5 nov. 2026</li>
+        </ul>
+      </div>
+
+      <div class="proof-block">
+        <h4>Preuve 2 — Interface développée (recette)</h4>
+        <p>Captures réalisées depuis le projet rendu, 16 s après le lancement (le véhicule d’urgence, rouge, est présent : il a obtenu la priorité).</p>
+        <p><img src="img/sae302-giratoire.png" alt="Giratoire à feux avec véhicule d’urgence" style="max-width:100%;border:1px solid var(--border,#2a3a4a);border-radius:6px"></p>
+        <p style="color:var(--muted);font-size:.9rem">Figure 1 — Giratoire à feux : 5 véhicules dont 1 prioritaire, taux d’accident « - » (aucun conflit), serveur sur le port 5400. Lancement : <code style="color:var(--accent);font-family:monospace">python lancer.py giratoire --sans-bdd</code>.</p>
+        <p><img src="img/sae302-feux.png" alt="Carrefour à feux" style="max-width:100%;border:1px solid var(--border,#2a3a4a);border-radius:6px"></p>
+        <p style="color:var(--muted);font-size:.9rem">Figure 2 — Carrefour à feux (cycle vert 5 s, orange 1,5 s, tout rouge 1,5 s).</p>
+      </div>
+
+      <div class="proof-block">
+        <h4>Preuve 3 — Extrait de code : réception fiable des messages TCP (AC23.03)</h4>
+        <p>Fichier <code style="color:var(--accent);font-family:monospace">Code/Protocole.py</code>, classe <code style="color:var(--accent);font-family:monospace">LecteurLignes</code>.</p>
+      </div>
+      <div class="code-block">
+<pre style="margin:0;white-space:pre-wrap;font-family:inherit">class LecteurLignes:
+    """Reconstitue les messages à partir des morceaux d'octets reçus sur une connexion."""
+
+    def alimenter(self, octets):
+        """Ajoute les octets reçus et renvoie la liste des messages (dict) maintenant complets.
+        Les lignes qui ne sont pas du JSON valide sont ignorées."""
+        self.__tampon += octets
+        messages = []
+        while True:
+            fin = self.__tampon.find(b"\n")
+            if fin &lt; 0:
+                break
+            ligne = bytes(self.__tampon[:fin])
+            del self.__tampon[:fin + 1]
+            if not ligne.strip():
+                continue
+            try:
+                message = json.loads(ligne.decode("utf-8"))
+            except ValueError:
+                self.invalides += 1
+                continue
+            if isinstance(message, dict):
+                messages.append(message)
+        return messages</pre>
+      </div>
+
+      <div class="proof-block">
+        <h4>Preuve 4 — Extrait de code : pont réseau → interface par signal Qt</h4>
+        <p>Fichier <code style="color:var(--accent);font-family:monospace">Code/Simulationthread.py</code> : le serveur ne connaît pas Qt, seul le thread émet le signal.</p>
+      </div>
+      <div class="code-block">
+<pre style="margin:0;white-space:pre-wrap;font-family:inherit">class SimulationThread(QThread):
+    maj = pyqtSignal(list, list, dict)   # véhicules, feux, stats
+
+    def envoyer(self, vehicules, feux, stats):
+        """Fonction de rappel du serveur : convertit l'état en types simples et émet le signal `maj`."""
+        self.maj.emit([v.vers_json() for v in vehicules],
+                      [{"id_entree": f.id_entree, "etat": f.etat} for f in feux],
+                      stats)
+
+    def run(self):
+        self.serveur.demarrer()
+        self.serveur.boucle()</pre>
+      </div>
+
+      <div class="proof-block">
+        <h4>Preuve 5 — Extrait de code : accès aux données MariaDB (AC23.05)</h4>
+        <p>Fichier <code style="color:var(--accent);font-family:monospace">Code/base_stats.py</code> : requête paramétrée, seul module contenant du SQL.</p>
+      </div>
+      <div class="code-block">
+<pre style="margin:0;white-space:pre-wrap;font-family:inherit">def ajouter_evenement(self, simulation_id, instant, type_evenement, vehicule_id=None,
+                      bras=None, valeur=None):
+    self.__executer(
+        "INSERT INTO evenement (simulation_id, instant, type, vehicule_id, bras, valeur) "
+        "VALUES (%s, %s, %s, %s, %s, %s)",
+        (simulation_id, instant, type_evenement, vehicule_id, bras, valeur))</pre>
+      </div>
+
+      <div class="proof-block">
+        <h4>Preuve 6 — Tests et bilan</h4>
+        <p>
+          170 tests pytest (<code style="color:var(--accent);font-family:monospace">tests/</code> : protocole, serveur, domaine, géométrie, simulation, interface, base de données),
+          lancés par <code style="color:var(--accent);font-family:monospace">python -m pytest tests</code> (environ 2 min 30). Le <a href="https://github.com/paulbcp/SAE-3.02/blob/main/bilan_projet.pdf" style="color:var(--accent)">bilan_projet.pdf</a> (dans le dépôt) compare
+          le périmètre fonctionnel et le planning du cahier des charges au réalisé.
+        </p>
+      </div>
+    </section>
+
+    <section style="padding-top:0">
+      <div class="en-summary">
+        <div class="en-label">English Summary</div>
+        <p>
+          With a teammate, I built a connected-intersection simulation in Python: vehicles are TCP clients sending
+          JSON messages to an intersection server (select-based), which answers with traffic-light state and right-of-way.
+          A PyQt6 interface runs the server in a QThread and receives updates through signals; statistics are stored in
+          MariaDB. This targets the network client/server programming and data access learning outcomes, backed by
+          code excerpts, screenshots and 170 automated tests. Not done: matplotlib charts and scenario replay.
+        </p>
+      </div>
+    </section>
+
+    <div class="page-nav">
+      <a href="atc.html">← SAÉ2.03 Gestion Trafic Aérien</a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span class="prompt">portfolio-BUT-RT</span> &nbsp;·&nbsp; Beaucamp Paul &nbsp;·&nbsp; IUT R&T
+</footer>
+
+</body>
+</html>
